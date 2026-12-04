@@ -69,7 +69,7 @@ dialog input{width:100%;font:inherit;font-size:16px;padding:11px 12px;margin-top
 .g4{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 dialog p{font-size:13px;color:var(--mute);margin:12px 0 0}
 dialog a{color:var(--acc)}
-#err,#e-err{color:var(--over);min-height:1em}
+#err,#e-err,#fd-err{color:var(--over);min-height:1em}
 dialog{max-height:calc(100dvh - 40px);overflow:auto}
 .acts{display:flex;gap:8px;margin-top:16px}
 .acts button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:none}
@@ -78,6 +78,12 @@ dialog{max-height:calc(100dvh - 40px);overflow:auto}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));padding:12px 14px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 [hidden]{display:none!important}
+.link{background:none;border:0;color:var(--acc);font-weight:600;padding:10px 0 0;text-align:left}
+.none{color:var(--mute);text-align:center;padding:16px 0;font-size:14px}
+.row-e div.t{flex:1;min-width:0}
+.row-e button.add{background:var(--acc);color:#fff;padding:0;font-size:24px}
+#fo-list .row-e,#fd-items .row-e{padding-left:0}
+#fd-del{color:var(--over)}
 .quick{display:flex;gap:8px;margin:8px 14px}
 .quick button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 4px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:600;font-size:14px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
@@ -132,18 +138,24 @@ dialog{max-height:calc(100dvh - 40px);overflow:auto}
   <button id="q-scan"><svg width="20" height="20" aria-hidden="true"><use href="#i-bar"/></svg>Штрихкод</button>
   <button id="q-label"><svg width="20" height="20" aria-hidden="true"><use href="#i-cam"/></svg>Этикетка</button>
 </div>
+<div class="quick">
+  <button id="q-foods">★ Мои блюда</button>
+</div>
 
 <main id="meals"></main>
 <div id="toast" role="status"></div>
 
 <dialog id="add">
-  <h2>Добавить</h2>
+  <h2 id="add-title">Добавить</h2>
   <div class="chips" id="chips"></div>
-  <div id="v-text" class="inrow">
+  <div id="v-text">
+   <div class="inrow">
     <input id="inp" type="text" enterkeyhint="send" autocomplete="off" placeholder="гречка 100 г, филе 200 г" aria-label="Что ты съел">
     <button class="ic" id="b-mic" aria-label="Голосом"><svg width="22" height="22" aria-hidden="true"><use href="#i-mic"/></svg></button>
     <button class="ic" id="b-scan" aria-label="Штрихкод"><svg width="22" height="22" aria-hidden="true"><use href="#i-bar"/></svg></button>
     <button class="ic" id="b-label" aria-label="Сфотографировать этикетку"><svg width="22" height="22" aria-hidden="true"><use href="#i-cam"/></svg></button>
+   </div>
+   <button class="link" id="b-foods">★ Выбрать из моих блюд</button>
   </div>
   <input type="file" id="label-file" accept="image/*" hidden>
   <div id="v-rec" hidden>
@@ -157,10 +169,46 @@ dialog{max-height:calc(100dvh - 40px);overflow:auto}
   <div id="v-found" hidden>
     <b id="f-name"></b><small id="f-info"></small>
     <label>Сколько грамм съел<input id="f-grams" type="number" inputmode="decimal" min="1"></label>
+    <button class="link" id="f-relabel">Не совпадает с упаковкой? Сфотографировать этикетку</button>
     <div class="acts"><button class="ok" id="f-add">Добавить</button></div>
   </div>
   <p id="err" role="alert"></p>
   <div class="acts"><button id="a-cancel">Отмена</button><button class="ok" id="a-ok">Считать</button></div>
+</dialog>
+
+<dialog id="foods">
+  <h2>Мои блюда</h2>
+  <div class="chips" id="fo-chips"></div>
+  <div id="fo-list"></div>
+  <div class="acts"><button id="fo-close">Закрыть</button><button class="ok" id="fo-new">+ Новое блюдо</button></div>
+</dialog>
+
+<dialog id="food">
+  <h2 id="fd-title">Новое блюдо</h2>
+  <label>Название<input id="fd-name" type="text" autocomplete="off" placeholder="Например, мой плов"></label>
+  <div class="chips" id="fd-mode" style="margin:12px 0 0"></div>
+  <div id="fd-manual">
+    <div class="chips" id="fd-per" style="margin:12px 0 0"></div>
+    <div class="g4">
+      <label>Ккал<input id="fd-kcal" type="number" inputmode="decimal" min="0"></label>
+      <label>Белки, г<input id="fd-protein" type="number" inputmode="decimal" min="0"></label>
+      <label>Жиры, г<input id="fd-fat" type="number" inputmode="decimal" min="0"></label>
+      <label>Углеводы, г<input id="fd-carbs" type="number" inputmode="decimal" min="0"></label>
+      <label>Порция, г<input id="fd-portion" type="number" inputmode="decimal" min="1" placeholder="100"></label>
+    </div>
+  </div>
+  <div id="fd-recipe" hidden>
+    <div id="fd-items"></div>
+    <button class="link" id="fd-ing">+ Добавить ингредиент</button>
+    <p id="fd-total"></p>
+    <div class="g4">
+      <label>Вес готового блюда, г<input id="fd-weight" type="number" inputmode="decimal" min="1"></label>
+      <label>Сколько порций<input id="fd-servings" type="number" inputmode="decimal" min="1"></label>
+    </div>
+    <p>Ингредиенты добавляются так же, как еда: текстом, голосом, штрихкодом или фото этикетки. Если не указать вес готового блюда, возьмётся сумма ингредиентов.</p>
+  </div>
+  <p id="fd-err" role="alert"></p>
+  <div class="acts"><button id="fd-del" hidden>Удалить</button><button id="fd-cancel">Отмена</button><button class="ok" id="fd-save">Сохранить</button></div>
 </dialog>
 
 <dialog id="edit">
@@ -199,7 +247,7 @@ dialog{max-height:calc(100dvh - 40px);overflow:auto}
 
 <script>
 const $ = s => document.querySelector(s);
-const K = { set: 'kbzhu.settings', ent: 'kbzhu.entries' };
+const K = { set: 'kbzhu.settings', ent: 'kbzhu.entries', food: 'kbzhu.foods' };
 const MEALS = [['breakfast', 'Завтрак'], ['lunch', 'Обед'], ['dinner', 'Ужин'], ['snack', 'Перекус']];
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('Не удалось сохранить данные на устройстве'); } };
@@ -207,6 +255,9 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 let settings = Object.assign({ key: '', model: 'gemini-3.5-flash-lite', kcal: 0, protein: 0, fat: 0, carbs: 0 }, load(K.set, {}));
 if (['gemini-2.5-flash', 'gemini-3.8-flash'].includes(settings.model)) settings.model = 'gemini-3.5-flash-lite'; // быстрее на коротких запросах
 let entries = load(K.ent, []);
+let foods = load(K.food, []);
+let target = 'diary', recipeItems = [];   // куда добавлять еду: в дневник или в ингредиенты блюда
+const sink = () => target === 'recipe' ? recipeItems : entries;
 let offset = 0;      // сколько дней назад показываем
 let addMeal = 'breakfast';
 let busy = false;
@@ -306,7 +357,7 @@ function render() {
       <button class="add" data-meal="${id}" aria-label="Добавить: ${name}">+</button></div>` +
       items.map(e => `<div class="row-e"><button class="t" data-edit="${esc(e.id)}" aria-label="Изменить: ${esc(e.name)}"><b>${esc(e.name)}</b>
         <small>${r0(e.grams)} г · Б ${r1(e.protein)} · Ж ${r1(e.fat)} · У ${r1(e.carbs)}</small>
-        ${e.src ? `<small>${e.src === 'db' ? '✓ база: ' + esc(e.ref) : e.src === 'manual' ? '✎ изменено вручную' : e.src === 'label' ? '📷 с этикетки' : '≈ оценка Gemini'}</small>` : ''}</button>
+        ${e.src ? `<small>${e.src === 'db' ? '✓ база: ' + esc(e.ref) : e.src === 'manual' ? '✎ изменено вручную' : e.src === 'label' ? '📷 с этикетки' : e.src === 'food' ? '★ моё блюдо' : '≈ оценка Gemini'}</small>` : ''}</button>
         <span class="k">${r0(e.kcal)}</span>
         <button data-id="${esc(e.id)}" aria-label="Удалить ${esc(e.name)}">×</button></div>`).join('') + '</section>';
   }).join('');
@@ -421,16 +472,14 @@ async function addFromParts(parts) {
     items.forEach((i, idx) => {
       const hit = found[idx], f = (+i.grams || 0) / 100;
       const v = hit ? { kcal: hit.kcal * f, protein: hit.protein * f, fat: hit.fat * f, carbs: hit.carbs * f } : i;
-      entries.push({
+      sink().push({
         id: Date.now() + '-' + Math.random().toString(36).slice(2),
         day, meal: addMeal, name: String(i.name), grams: r1(i.grams), kcal: r1(v.kcal),
         protein: r1(v.protein), fat: r1(v.fat), carbs: r1(v.carbs),
         src: hit ? 'db' : 'ai', ref: hit ? hit.label : ''
       });
     });
-    save(K.ent, entries);
-    $('#add').close();
-    render();
+    finishAdd();
     if (dbDown) toast('База продуктов недоступна, часть значений оценена Gemini');
   } catch (err) {
     $('#err').textContent = err.name === 'AbortError' ? 'Gemini отвечает слишком долго. Попробуй ещё раз.'
@@ -642,23 +691,29 @@ async function onLabelPhoto(file) {
     $('#a-ok').textContent = 'Считать';
   }
 }
+function finishAdd() {
+  if (target === 'recipe') renderRecipe();
+  else { save(K.ent, entries); render(); }
+  $('#add').close();
+}
 function addFound() {
   const g = +$('#f-grams').value;
   if (!found || !(g > 0)) { $('#err').textContent = 'Введи вес в граммах.'; return; }
   const f = g / 100;
-  entries.push({
+  sink().push({
     id: Date.now() + '-' + Math.random().toString(36).slice(2),
     day: dayKey(offset), meal: addMeal, name: found.name, grams: r1(g), kcal: r1(found.kcal * f),
     protein: r1(found.protein * f), fat: r1(found.fat * f), carbs: r1(found.carbs * f),
     src: found.src || 'db', ref: found.ref
   });
-  save(K.ent, entries);
-  $('#add').close();
-  render();
+  finishAdd();
 }
 
-function openAdd(meal, mode = 'text') {
+function openAdd(meal, mode = 'text', tgt = 'diary') {
   if (!settings.key && mode !== 'scan') { openSettings(); return; }
+  target = tgt;
+  $('#chips').hidden = $('#b-foods').hidden = tgt === 'recipe';
+  $('#add-title').textContent = tgt === 'recipe' ? 'Добавить ингредиент' : 'Добавить';
   setMeal(meal);
   $('#inp').value = '';
   $('#err').textContent = '';
@@ -699,6 +754,7 @@ $('#b-label').addEventListener('click', () => $('#label-file').click());
 $('#label-file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; onLabelPhoto(f); });
 $('#rec-stop').addEventListener('click', finishVoice);
 $('#f-add').addEventListener('click', addFound);
+$('#f-relabel').addEventListener('click', () => $('#label-file').click());
 $('#chips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setMeal(b.dataset.m); });
 $('#add').addEventListener('close', () => { stopScan(); stopRec(); });
 $('#a-cancel').addEventListener('click', () => $('#add').close());
@@ -768,6 +824,122 @@ $('#e-grams').addEventListener('input', () => {
 $('#e-chips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setEditMeal(b.dataset.m); });
 $('#e-cancel').addEventListener('click', () => $('#edit').close());
 $('#e-save').addEventListener('click', saveEdit);
+
+// --- мои блюда
+const FEF = ['kcal', 'protein', 'fat', 'carbs'];
+let foodsMeal = 'snack', fdEditing = null, fdMode = 'manual', fdPer = '100';
+const uid = () => Date.now() + '-' + Math.random().toString(36).slice(2);
+const chipsHtml = (list, cur) => list.map(([id, n]) => `<button class="chip${id === cur ? ' on' : ''}" data-m="${id}">${n}</button>`).join('');
+const portionOf = f => Object.fromEntries(FEF.map(k => [k, f[k] * f.portion / 100]));
+
+function renderFoods() {
+  $('#fo-chips').innerHTML = chipsHtml(MEALS, foodsMeal);
+  $('#fo-list').innerHTML = foods.length ? foods.map(f => {
+    const p = portionOf(f);
+    return `<div class="row-e"><button class="t" data-fedit="${esc(f.id)}" aria-label="Изменить: ${esc(f.name)}"><b>${esc(f.name)}</b>
+      <small class="num">${r0(f.portion)} г · Б ${r1(p.protein)} · Ж ${r1(p.fat)} · У ${r1(p.carbs)}</small></button>
+      <span class="k num">${r0(p.kcal)}</span>
+      <button class="add" data-fadd="${esc(f.id)}" aria-label="Добавить: ${esc(f.name)}">+</button></div>`;
+  }).join('') : '<p class="none">Пока пусто. Создай первое блюдо: введи КБЖУ или собери его из ингредиентов.</p>';
+}
+function openFoods(meal) { foodsMeal = meal; renderFoods(); $('#foods').showModal(); }
+function addFood(id) {
+  const f = foods.find(x => x.id === id);
+  if (!f) return;
+  const p = portionOf(f);
+  entries.push({ id: uid(), day: dayKey(offset), meal: foodsMeal, name: f.name, grams: r1(f.portion),
+    kcal: r1(p.kcal), protein: r1(p.protein), fat: r1(p.fat), carbs: r1(p.carbs), src: 'food', ref: '' });
+  save(K.ent, entries);
+  $('#foods').close();
+  render();
+}
+
+function setFdMode(m) {
+  fdMode = m;
+  $('#fd-mode').innerHTML = chipsHtml([['manual', 'Вручную'], ['recipe', 'Из ингредиентов']], m);
+  $('#fd-manual').hidden = m !== 'manual';
+  $('#fd-recipe').hidden = m !== 'recipe';
+  if (m === 'recipe') renderRecipe();
+}
+function setFdPer(m) { fdPer = m; $('#fd-per').innerHTML = chipsHtml([['100', 'на 100 г'], ['portion', 'на порцию']], m); }
+const recipeTotals = () => recipeItems.reduce((t, e) => { t.grams += e.grams; FEF.forEach(k => t[k] += e[k]); return t; },
+  { grams: 0, kcal: 0, protein: 0, fat: 0, carbs: 0 });
+function renderRecipe() {
+  const t = recipeTotals();
+  $('#fd-items').innerHTML = recipeItems.map((e, i) => `<div class="row-e"><div class="t"><b>${esc(e.name)}</b>
+    <small class="num">${r0(e.grams)} г · Б ${r1(e.protein)} · Ж ${r1(e.fat)} · У ${r1(e.carbs)}</small></div>
+    <span class="k num">${r0(e.kcal)}</span><button data-rm="${i}" aria-label="Убрать ${esc(e.name)}">×</button></div>`).join('');
+  $('#fd-total').textContent = recipeItems.length
+    ? `Всего: ${r0(t.kcal)} ккал · Б ${r1(t.protein)} · Ж ${r1(t.fat)} · У ${r1(t.carbs)} · ингредиенты ${r0(t.grams)} г`
+    : 'Ингредиентов пока нет.';
+  $('#fd-weight').placeholder = t.grams ? String(r0(t.grams)) : '';
+}
+function openFood(id) {
+  const f = id ? foods.find(x => x.id === id) : null;
+  fdEditing = f ? f.id : null;
+  $('#fd-title').textContent = f ? 'Изменить блюдо' : 'Новое блюдо';
+  $('#fd-name').value = f ? f.name : '';
+  $('#fd-err').textContent = '';
+  $('#fd-del').hidden = !f;
+  recipeItems = f && f.items ? f.items.map(e => ({ ...e })) : [];
+  FEF.forEach(k => $('#fd-' + k).value = f ? r1(f[k]) : '');
+  $('#fd-portion').value = f ? r1(f.portion) : '';
+  $('#fd-weight').value = f && f.weight ? r1(f.weight) : '';
+  $('#fd-servings').value = f && f.servings ? f.servings : 1;
+  setFdPer('100');
+  setFdMode(f && f.items ? 'recipe' : 'manual');
+  $('#food').showModal();
+}
+function saveFood() {
+  const fail = m => { $('#fd-err').textContent = m; };
+  const name = $('#fd-name').value.trim();
+  if (!name) return fail('Введи название.');
+  let food;
+  if (fdMode === 'manual') {
+    const portion = +$('#fd-portion').value || 100;
+    if (FEF.some(k => $('#fd-' + k).value === '' || +$('#fd-' + k).value < 0) || portion <= 0) return fail('Заполни КБЖУ числами не меньше нуля.');
+    const m = fdPer === 'portion' ? 100 / portion : 1;
+    food = { name, portion, ...Object.fromEntries(FEF.map(k => [k, +$('#fd-' + k).value * m])) };
+  } else {
+    if (!recipeItems.length) return fail('Добавь хотя бы один ингредиент.');
+    const t = recipeTotals();
+    const weight = +$('#fd-weight').value || t.grams;
+    const servings = Math.max(1, +$('#fd-servings').value || 1);
+    if (!(weight > 0)) return fail('Укажи вес готового блюда.');
+    food = { name, weight, servings, portion: weight / servings, items: recipeItems.map(e => ({ ...e })),
+      ...Object.fromEntries(FEF.map(k => [k, t[k] / weight * 100])) };
+  }
+  const i = foods.findIndex(x => x.id === fdEditing);
+  if (i >= 0) foods[i] = { id: fdEditing, ...food }; else foods.push({ id: uid(), ...food });
+  save(K.food, foods);
+  $('#food').close();
+  renderFoods();
+}
+
+$('#q-foods').addEventListener('click', () => openFoods(autoMeal()));
+$('#b-foods').addEventListener('click', () => { const m = addMeal; $('#add').close(); openFoods(m); });
+$('#fo-close').addEventListener('click', () => $('#foods').close());
+$('#fo-new').addEventListener('click', () => openFood(null));
+$('#fo-chips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { foodsMeal = b.dataset.m; renderFoods(); } });
+$('#fo-list').addEventListener('click', e => {
+  const a = e.target.closest('[data-fadd]');
+  if (a) { addFood(a.dataset.fadd); return; }
+  const ed = e.target.closest('[data-fedit]');
+  if (ed) openFood(ed.dataset.fedit);
+});
+$('#fd-mode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setFdMode(b.dataset.m); });
+$('#fd-per').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setFdPer(b.dataset.m); });
+$('#fd-items').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { recipeItems.splice(+b.dataset.rm, 1); renderRecipe(); } });
+$('#fd-ing').addEventListener('click', () => openAdd(autoMeal(), 'text', 'recipe'));
+$('#fd-cancel').addEventListener('click', () => $('#food').close());
+$('#fd-save').addEventListener('click', saveFood);
+$('#fd-del').addEventListener('click', () => {
+  if (!confirm('Удалить это блюдо из списка?')) return;
+  foods = foods.filter(x => x.id !== fdEditing);
+  save(K.food, foods);
+  $('#food').close();
+  renderFoods();
+});
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
